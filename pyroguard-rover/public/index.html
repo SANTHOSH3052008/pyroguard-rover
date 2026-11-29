@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PyroGuard | Firecracker Factory Safety Rover</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Header Navigation -->
+  <header class="navbar">
+    <div class="brand">
+      <span class="status-dot"></span>
+      <h1>PyroGuard Rover Monitor</h1>
+    </div>
+    <div class="nav-actions">
+      <span id="roleBadge" class="badge badge-public">Public View</span>
+      <button id="openLoginBtn" class="btn btn-primary">Admin Login</button>
+      <button id="logoutBtn" class="btn btn-danger hidden">Logout</button>
+    </div>
+  </header>
+
+  <!-- Main Dashboard -->
+  <main class="container">
+
+    <!-- Gunpowder Spill Alert Banner -->
+    <section id="spillBanner" class="alert-banner alert-safe">
+      <div class="alert-content">
+        <span id="spillIcon" class="alert-icon">✅</span>
+        <div>
+          <h2 id="spillTitle">Floor Status: Clear</h2>
+          <p id="spillDesc">No gunpowder residue detected on the workshop floor.</p>
+        </div>
+      </div>
+      <span id="lastUpdated" class="timestamp">Syncing...</span>
+    </section>
+
+    <!-- Live Sensor Cards -->
+    <section class="metrics-grid">
+      <div class="card">
+        <span class="card-label">Ambient Temperature</span>
+        <div class="metric-value">
+          <span id="tempValue">--</span><small>°C</small>
+        </div>
+        <p id="tempStatus" class="status-text safe">Monitoring threshold (&lt; 40°C)</p>
+      </div>
+
+      <div class="card">
+        <span class="card-label">Relative Humidity</span>
+        <div class="metric-value">
+          <span id="humValue">--</span><small>%</small>
+        </div>
+        <p id="humStatus" class="status-text safe">Optimal static control (45% - 65%)</p>
+      </div>
+
+      <div class="card">
+        <span class="card-label">Rover Operational State</span>
+        <div class="metric-value">
+          <span id="camStatusText" class="state-online">CAMERA ON</span>
+        </div>
+        <p class="status-text">Active Drive Command: <strong id="roverDirText">STOP</strong></p>
+      </div>
+    </section>
+
+    <!-- Camera Feed & Control Panel -->
+    <section class="workspace-grid">
+      
+      <!-- Live ESP32-CAM Stream -->
+      <div class="card video-card">
+        <div class="card-header">
+          <h3>ESP32-CAM Floor Inspection Feed</h3>
+          <span class="live-pill">● LIVE</span>
+        </div>
+        <div class="video-wrapper">
+          <img id="cameraStream" src="" alt="ESP32-CAM Live Feed" class="hidden" />
+          <div id="cameraPlaceholder" class="video-placeholder">
+            <p>Connecting to ESP32-CAM stream...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin Controls (Visible only after Admin Login) -->
+      <div id="adminPanel" class="card admin-card hidden">
+        <div class="card-header">
+          <h3>Admin Rover Controls</h3>
+          <span class="badge badge-admin">Authorized</span>
+        </div>
+
+        <!-- Camera Toggle -->
+        <div class="control-box">
+          <div>
+            <strong>Camera Power</strong>
+            <p class="subtext">Enable or disable live video feed</p>
+          </div>
+          <button id="toggleCamBtn" class="btn btn-danger">Turn OFF</button>
+        </div>
+
+        <!-- Rover Navigation D-Pad -->
+        <div class="dpad-section">
+          <p class="dpad-title">Move Rover Position</p>
+          <div class="dpad-grid">
+            <div></div>
+            <button class="btn-dpad" data-dir="FORWARD">▲</button>
+            <div></div>
+            <button class="btn-dpad" data-dir="LEFT">◀</button>
+            <button class="btn-dpad btn-stop" data-dir="STOP">STOP</button>
+            <button class="btn-dpad" data-dir="RIGHT">▶</button>
+            <div></div>
+            <button class="btn-dpad" data-dir="BACKWARD">▼</button>
+            <div></div>
+          </div>
+        </div>
+
+        <!-- Stream URL Config -->
+        <div class="stream-config">
+          <label for="streamUrlInput">ESP32 Stream URL</label>
+          <div class="input-group">
+            <input type="text" id="streamUrlInput" placeholder="https://trycloudflare.com" />
+            <button id="saveUrlBtn" class="btn btn-secondary">Save</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Public Restriction Notice -->
+      <div id="publicNotice" class="card notice-card">
+        <div class="lock-icon">🔒</div>
+        <h3>Public Monitoring Mode</h3>
+        <p>Live sensor telemetry and camera feeds are visible to all personnel. Log in as an administrator to move the rover or toggle camera power.</p>
+      </div>
+
+    </section>
+
+    <!-- Database History Table -->
+    <section class="card">
+      <div class="card-header">
+        <h3>Recent Database Telemetry Logs</h3>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Log ID</th>
+              <th>Timestamp</th>
+              <th>Temperature</th>
+              <th>Humidity</th>
+              <th>Floor Status</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody">
+            <!-- Populated dynamically via JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Admin Login Modal -->
+  <div id="loginModal" class="modal hidden">
+    <div class="modal-content">
+      <h2>Administrator Login</h2>
+      <p class="subtext">Sign in to control rover movement and camera power.</p>
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input type="text" id="username" required placeholder="admin" />
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" required placeholder="PyroGuard@2026" />
+        </div>
+        <p id="loginError" class="error-msg hidden">Invalid username or password.</p>
+        <div class="modal-actions">
+          <button type="button" id="closeLoginBtn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Login</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
